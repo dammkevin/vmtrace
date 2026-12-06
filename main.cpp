@@ -28,6 +28,7 @@ int main(int argc, char* argv[]) {
     } else {
         int status;
         struct user_regs_struct regs;
+        long page_size = sysconf(_SC_PAGESIZE);
 
         // wait for child
         if (waitpid(ch_pid, &status, 0) == -1) {
@@ -37,13 +38,17 @@ int main(int argc, char* argv[]) {
 
         while (WIFSTOPPED(status)) {
 
-            // get registers and print address
+            // get registers
             if (ptrace(PTRACE_GETREGS, ch_pid, nullptr, &regs) == -1) {
                 perror("GETREGS");
                 return 1;
             }
 
-            std::cout << std::hex << regs.rip << std::endl;
+            // get page number from address
+            unsigned long long page_num = regs.rip / page_size;
+
+            std::cout << std::hex << regs.rip;
+            std::cout << " Page: " << std::dec << page_num << std::endl;
 
             // go to next instruction
             if (ptrace(PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr) == -1) {
